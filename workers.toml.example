@@ -1,0 +1,22 @@
+# Example ~/.config/tauceti/workers.toml for the packed-store (tcpack) layout.
+# Managed by 'tauceti workers'; edit while the manager is running and it will reconcile.
+# Replace placeholders: GITHUB_ACCOUNT, MODEL. Paths match the kit defaults.
+version = 1
+
+[[workers]]
+id = "worker1"
+enabled = true
+agent = "codex"
+only = ["review", "fix-ci", "fix", "bump", "progress", "roadmap", "lint-repair", "overlap-scan", "overlap-fix"]
+github_account = "GITHUB_ACCOUNT"
+author_model = "MODEL"
+env = { "CLAIM_HEARTBEAT" = "120", "CLAIM_TTL" = "5400", "TAUCETI_CACHE_MAX_GIB" = "38", "TAUCETI_LAKE_PRUNE" = "0", "TAUCETI_PACE_CODEX" = "0:85", "TAUCETI_PACKED_STORE" = "/workspace/tauceti-grok-kit/tcpack.py", "TAUCETI_SHARED_ARTIFACTS" = "0", "TCPACK_DIR" = "/workspace/tcpack-pack", "TCPACK_LOCAL_CACHE_GIB" = "4", "TCPACK_MOUNTS" = "/t", "TCPACK_WORK" = "/mnt/tcpackm/tcpack" }
+
+[[workers]]
+id = "worker2"
+enabled = false
+agent = "codex"
+only = ["review", "fix", "roadmap"]
+github_account = "GITHUB_ACCOUNT"
+author_model = "MODEL"
+env = { "CLAIM_HEARTBEAT" = "120", "CLAIM_TTL" = "5400", "TAUCETI_CACHE_MAX_GIB" = "38", "TAUCETI_LAKE_PRUNE" = "0", "TAUCETI_PACE_CODEX" = "0:85", "TAUCETI_PACKED_STORE" = "/workspace/tauceti-grok-kit/tcpack.py", "TAUCETI_SHARED_ARTIFACTS" = "0", "TCPACK_DIR" = "/workspace/tcpack-pack", "TCPACK_LOCAL_CACHE_GIB" = "2", "TCPACK_MOUNTS" = "/t", "TCPACK_VIEW" = "/t/v-w2", "TCPACK_WORK" = "/mnt/tcpackm/tcpack-w2" }

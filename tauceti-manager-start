@@ -1,0 +1,14 @@
+#!/bin/sh
+# Start the Tau Ceti worker manager in tmux session 'tauceti-manager', with a persistent runtime dir.
+# Optional: WAIT_PID=<pid> waits for that process (e.g. a draining worker loop) to exit first.
+set -e
+RUNTIME="$HOME/.local/state/tauceti/runtime"
+mkdir -p "$RUNTIME" && chmod 700 "$RUNTIME"
+CMD="export PATH=\"$HOME/.elan/bin:$HOME/.local/bin:\$PATH\" TAUCETI_RUNTIME_DIR=\"$RUNTIME\";"
+if [ -n "$WAIT_PID" ]; then CMD="$CMD while kill -0 $WAIT_PID 2>/dev/null; do sleep 5; done;"; fi
+CMD="$CMD exec tauceti-wrapper workers manager 2>&1 | tee -a $HOME/.local/state/tauceti/manager-tmux.log"
+if tmux has-session -t tauceti-manager 2>/dev/null; then
+  tmux new-window -d -t tauceti-manager -n manager "bash -c '$CMD'"
+else
+  tmux new-session -d -s tauceti-manager -n manager "bash -c '$CMD'"
+fi

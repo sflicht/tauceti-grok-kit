@@ -1,0 +1,8 @@
+#!/bin/sh
+# Wrapper around the Tau Ceti worker CLI.
+# 1. Persistent runtime dir: a desktop session may recreate $XDG_RUNTIME_DIR, which deletes the
+#    manager/wrapper lock files and can let a second manager start. Keep locks/sockets here instead.
+: "${TAUCETI_RUNTIME_DIR:=$HOME/.local/state/tauceti/runtime}"
+export TAUCETI_RUNTIME_DIR
+# 2. Drop a limited GITHUB_TOKEN/GH_TOKEN from the environment so the 'gh' login is used instead.
+exec env -u GITHUB_TOKEN -u GH_TOKEN tauceti "$@"

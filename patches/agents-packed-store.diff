@@ -1,0 +1,39 @@
+--- a/tauceti_worker/agents.py
++++ b/tauceti_worker/agents.py
+@@ -2071,6 +2071,8 @@
+ 
+ def prepare_host_build_caches(cwd: Path, env: dict, logdir: Path, *, report=None) -> None:
+     """Fetch and hydrate shared artifacts before either normal work or recovery verification."""
++    if env.get("TAUCETI_PACKED_STORE"):  # local patch (tauceti-grok-kit): squashfs-packed CI outputs
++        return _prepare_packed_store(cwd, env, logdir, env["TAUCETI_PACKED_STORE"])
+     from . import expanded_cache
+ 
+     prefix = json.loads(env.get("TAUCETI_SHARED_MATHLIB_VIEW", "[]"))
+@@ -2105,6 +2107,27 @@
+         raise wait
+ 
+ 
++def _prepare_packed_store(cwd: Path, env: dict, logdir: Path, tool: str) -> None:
++    """Local patch (tauceti-grok-kit): install TauCeti's CI outputs from compressed squashfs layers.
++
++    `tool prepare` picks the nearest published revisions of HEAD and of the base branch (same
++    dependency pins), packs any missing CI archives into a new read-only layer, and writes Lake's
++    store as CI mappings plus symlinks into the mounted layers. Lake's restore hard-links those
++    symlinks into .lake/build (link(2) does not follow them), so no output bytes are copied."""
++    logdir.mkdir(parents=True, exist_ok=True)
++    logf = logdir / f"build-cache-{time.strftime('%Y%m%d-%H%M%S')}.log"
++    log(f"host build caches: packed TauCeti outputs via {tool}; output \u2192 {logf}")
++    with logf.open("ab") as output:
++        rc = _cache_fetch([tool, "prepare", "--checkout", str(cwd)], cwd, env, output, None)
++    if rc != 0:
++        message = f"packed TauCeti outputs unavailable (rc={rc}); agent not started (see {logf})"
++        log(message)
++        report_failure(message, code=75, log_file=logf)
++        raise BuildCacheUnavailable(message, log_file=logf)
++    log("host build caches: TauCeti packed outputs ready")
++    env[PR_CACHE_INSTALLED] = "1"
++
++
+ def _cache_fetch(command: list[str], cwd: Path, env: dict, output, timeout: float | None) -> int:
+     """Bind the downloader process group to the worker, including after parent SIGKILL.
+ 
